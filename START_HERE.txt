@@ -1,0 +1,176 @@
+NEURAL BAND LAB    /    WINDOWS 11    /    EXPERIMENTAL
+For the consumer Meta Neural Band and this laptop's Intel 8087:0037 radio
+
+FIRST FIVE MINUTES
+
+1. Extract the whole folder. Run Start.cmd normally. Keep the console open.
+   This uses your installed Anaconda Python. No Mac, WSL or phone is needed
+   for the proposed connection. Intel radio scanning has been tested. Live EMG still needs validation.
+
+2. Click Try demo, then Flex, Rest and Stop. Click Files to see the CSVs.
+   DEMO sessions contain generated samples. They are for testing only.
+
+3. Turn on Windows Bluetooth in Settings > Bluetooth & devices. Charge and
+   power on the band. On an unpaired band, hold its button for about 3 seconds
+   until the LED flashes white rapidly. Release. Do not factory-reset it.
+   Click Windows scan. This only checks the advertised name. You do not need
+   to pair in Windows Settings or Meta AI. A detected name does not prove that
+   the band can stream. DisabledByUser means Windows denied or disabled scanning.
+
+BEFORE USING LIVE MODE
+
+Windows apps cannot normally open the BLE L2CAP credit-based channel used
+by this band. This prototype uses Google's Bumble Bluetooth stack on Windows
+and a local USB/IP connection to the internal Intel radio. It needs usbipd-win,
+a separate Windows service and USB driver, plus administrator rights to set up.
+There is no guarantee the Intel firmware stays initialized when Windows hands
+off the controller, or that your band firmware supports this protocol.
+
+Use the keyboard and trackpad built into your laptop.
+Test radio, enrollment and live use temporarily switch Windows Bluetooth
+off, wait for the audio drivers to release the radio, and close the Samsung
+Find client if running. A local guard restores the original radio state
+and reopens the client on exit. Allow time for accessories to reconnect.
+When the scan starts, put the band in pairing mode. Allow 18 seconds. Bluetooth headphones,
+mice and other devices disconnect while the reader controls the radio. Stop
+and close the app to return control to Windows. USB sharing stays configured
+until you unbind the device. Avoid this experiment if you rely on continuous
+Bluetooth access. Do not change the built-in adapter to WinUSB.
+
+LOCAL USB SETUP   /   OPTIONAL UNTIL YOU WANT REAL SAMPLES
+
+The app never installs drivers or changes firewall rules. If you agree to
+these changes, open Windows Terminal as administrator and choose PowerShell.
+The following commands are for this laptop. Run each step separately.
+
+A. Install once from the Windows Package Manager. This adds a system service,
+   a USB driver and a firewall exception for local networks.
+
+   winget install --exact --id dorssel.usbipd-win --interactive
+
+   Close and reopen administrator PowerShell after installation. Complete any
+   requested restart. The official project is https://github.com/dorssel/usbipd-win
+
+B. Restrict the service before sharing. The application only uses 127.0.0.1.
+   The installer permits network clients by default. For a dedicated new install,
+   block incoming network connections to TCP 3240 on this laptop. This will
+   also block remote USB/IP clients. Skip live setup if that would disrupt
+   another workflow, your firewall is managed, or you cannot confirm protection.
+
+   New-NetFirewallRule -DisplayName "Neural Band Lab - block remote USBIP" -Direction Inbound -Action Block -Protocol TCP -LocalPort 3240 -Profile Any
+
+   Keep the rule in place while usbipd-win is installed. If the command fails
+   or the firewall is off, stop here. Do not open port 3240 to other machines.
+
+C. In the same administrator PowerShell, list the USB devices.
+
+   usbipd list
+
+   Find the single Intel Bluetooth row with VID:PID 8087:0037. Read its BUSID
+   from the left column. If it is absent, already attached, or ambiguous, stop.
+   Substitute that BUSID for X-Y in the next command. Do not use --force.
+
+   usbipd bind --busid X-Y
+
+   Leave the terminal open for later. Do not use "attach --wsl".
+   In the app, click Test radio and approve the temporary Bluetooth interruption.
+   This only scans using the experimental transport. It does not enroll the band.
+   If the Intel controller fails to initialize, stop here and follow RELEASE.
+   A Windows scanner success alone is insufficient.
+
+FIRST ENROLLMENT   /   ONLY AFTER TEST RADIO FINDS THE BAND
+
+1. Put your own unpaired band in pairing mode again if needed. Select Enroll
+   band. Confirm the name and address only if you recognize the device. This
+   makes this computer the owner. It can displace a glasses or phone pairing.
+   The one-time sign-in uses the unofficial Kinesis-compatible enrollment flow.
+   It needs Internet for Meta's sign-in and device registration. Verify Meta's
+   origin in the sign-in window. Do not paste credentials or callbacks in chat.
+   If the white light stops flashing during sign-in, re-enter pairing mode.
+
+2. Verified enrollment requires a band public key from the ownership service.
+   At the finish stage, a missing key blocks enrollment and recording.
+   The pending stage is saved locally before the band confirms ownership.
+   It does not prove the transaction completed. Do not delete the pending
+   record, reset, or repeat ownership registration. Ask Meta support about
+   recovery for the existing transaction. Never send keys, sign-in links,
+   receipts or local enrollment files.
+   If verification information is present, Enroll band can offer to verify
+   the existing identity locally without submitting another registration.
+   An interrupted identity-only attempt can be archived after confirmation.
+
+3. After enrollment, click Record band. Wait for RECORDING and a nonzero
+   sample rate. Rest your arm, click Rest, then click Flex and briefly
+   squeeze your hand, then click Recovery. Compare the traces and gyro values.
+   Stop, then Files. Normal reconnect uses Record band with the saved identity.
+   If combined streams are rejected or stall, check EMG only and try again.
+   Stop if you see "Unsupported encryption request". The implementation
+   supports AirShield parameter 3, not newer variants such as 26.
+
+RELEASE   /   AFTER EACH LIVE SESSION, INCLUDING ERRORS
+
+Stop and close the reader. Wait for Windows to regain Bluetooth. In the
+administrator terminal run usbipd list, then, using the same verified BUSID:
+
+   usbipd unbind --busid X-Y
+
+Check usbipd list again. Sharing is persistent across reboots until unbound.
+If the radio has not returned, restart Windows and check Bluetooth settings.
+For another session repeat C, then Record band. To remove the utility after
+unbinding, uninstall usbipd-win in Windows Settings > Apps. After uninstall
+you can remove only the rule you added above with administrator PowerShell:
+
+   Remove-NetFirewallRule -DisplayName "Neural Band Lab - block remote USBIP"
+
+WHAT IS RECORDED
+
+Use Files. The default is %LOCALAPPDATA%\NeuralBandLab\Sessions. Recordings
+are unencrypted local data. Keep them private. No sensor upload is built in.
+The parent folder also holds Windows DPAPI-protected identity and bond files.
+Do not share, move or delete the parent folder. Share individual session data
+only when appropriate. The program supports one band per Windows account.
+
+* emg.csv contains 16 rows per received batch, 8 unsigned 16-bit ADC counts
+  per row. The supported layout is nominally 2048 samples/second per channel.
+  A 10-second complete run would have about 20,480 rows. Values are unscaled.
+  The display centers channels independently and shows the last 2048 samples.
+  Auto-scale affects the view only. With it off the range is +/-1200 counts.
+  The displayed rate counts arrivals during the preceding second.
+* emg_payloads.bin is a series of 4-byte little-endian unsigned lengths and
+  original EMG sensor protobufs. No credentials or transport keys are recorded.
+* gyro.csv stores signed x/y/z device counts. orientation.csv stores derived
+  quaternion components in w/x/y/z order. gestures.csv retains labels and
+  numeric codes. These are distinct from raw muscle voltages. Empty files
+  with headers mean that no events arrived for that stream.
+* markers.csv uses the PC monotonic clock. Match it to host_monotonic_s.
+  Each device timestamp belongs to its own stream clock. All 16 EMG rows in
+  a batch share a timestamp. sample_in_batch gives the order, nominally
+  1/2048 s apart. The batch timestamp anchor and transport delay are unverified.
+* discontinuities.csv flags sequence or timestamp irregularities. They do
+  not measure exact packet loss. Check session.json for row counts and status.
+  A demo, an interrupted session or empty streams are not proof of live capture.
+* No supported conversion to microvolts or anatomical electrode map is assumed.
+  These are wrist muscle signals. No brain signal, direct stress value, raw
+  accelerometer or every internal sensor is promised.
+
+BUILD NOTES
+
+Start.cmd uses %USERPROFILE%\anaconda3\python.exe (3.12), tkinter, pywin32,
+cryptography, typing_extensions and platformdirs. Pure Python wheels for Bumble
+and pyee are in vendor. The C# helpers compile locally using Windows .NET
+Framework, Windows metadata and the Office WebView2 assemblies on this laptop.
+A missing Office WebView2 component prevents login. The code is independent
+of Kinesis-Axo's Mac app. No model binaries or owner keys are supplied.
+Tests use synthetic identities, virtual controllers and temporary recordings.
+From the application folder run the following in Anaconda Prompt.
+
+   python -m pytest -q -p no:cacheprovider tests
+
+References and licenses
+https://github.com/Axo-Neurotech/Kinesis-Axo
+https://pypi.org/project/meta-neural-py/0.1.0a1/
+https://google.github.io/bumble/
+https://docs.kernel.org/usb/usbip_protocol.html
+https://github.com/dorssel/usbipd-win
+https://www.ray-ban.com/usa/c/frequently-asked-questions-meta-ray-ban-display
+See NOTICE and LICENSE for upstream attribution. Independent research prototype.

@@ -1,0 +1,20 @@
+meta-neural-py includes Python adaptations of Kinesis protocol, enrollment,
+authentication, data models, and native connection behavior:
+https://github.com/callbacked/kinesis
+Pinned reference: 5c78485f48c0758e2ce46ee11d3aaa070d827b75
+Copyright (c) 2026 callbacked. MIT License; see LICENSE.
+
+The unlicensed neural-band-poc implementation has not been copied into this
+package. No firmware, model binaries, credentials, or real sensor captures
+are included. This project is not affiliated with or endorsed by Meta.
+
+Neural Band Lab for Windows
+Includes meta-neural-py 0.1.0a1 from PyPI (MIT), with Windows locking in
+transport/lock.py, an Anaconda test fixture hook and selected upstream tests.
+Source archive SHA-256
+298b996ed65e6a4aafe5cda35e31584aa73af309371da285b814f5cd0b5cce10
+The Windows host, Intel USB/IP transport, acquisition, plotting and export
+code are independent additions. Kinesis-Axo was a reference.
+The vendor folder contains unchanged PyPI wheels with their licenses inside.
+Bumble 0.0.236, Google LLC and contributors, Apache 2.0
+pyee 16.1.0, Josh Holbrook and contributors, MIT
