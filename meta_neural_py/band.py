@@ -278,6 +278,9 @@ class Band:
                 )
                 band._ceremony, band._pair_client = ceremony, pair_client
                 await band._open(ceremony=ceremony)
+                # Like the reference app, start input streams before ending the ceremony
+                # connection so the band settles on the new key.
+                await band._settle()
                 pending = await asyncio.to_thread(band.identity_store.load_pending, band.id)
                 if pending is None or pending.stage != "confirmed":
                     raise IdentityStoreError("Confirmed enrollment did not persist correctly")
@@ -290,6 +293,7 @@ class Band:
                 await band._close_connection()
                 band._ceremony = None
                 await band._open(identity=identity)
+                await band._settle()
                 await asyncio.to_thread(band.identity_store.save, band.id, identity)
                 saved = await asyncio.to_thread(band.identity_store.load, band.id)
                 if (
@@ -412,6 +416,10 @@ class Band:
             if self._ready is not None and self._ready.done() and not self._ready.cancelled():
                 self._ready.exception()  # retrieve failures if the caller cancelled concurrently
             raise
+
+    async def _settle(self, seconds: float = 2.0):
+        async with self.subscribe(Streams(gestures=True)):
+            await asyncio.sleep(seconds)
 
     async def _send(self, data):
         if not data:

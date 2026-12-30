@@ -170,7 +170,7 @@ class App:
     def worker(self,mode,only,allow_missing=False):
         events=self.events
         def report(s):events.put(("status",s))
-        session=Session(mode=='demo',"emg" if mode=='live' and only else 'all')
+        session=Session(mode=='demo',"emg" if mode in ('live','enroll') and only else 'all')
         def flush_markers():
             while not self.markers.empty(): session.marker(*self.markers.get())
         def consume(e):
@@ -204,12 +204,17 @@ class App:
                 address=self.answer.get()
                 if not address:return "Enrollment canceled."
                 await reader.enroll(d,self.store,address,report,allow_missing)
-                return "Verified enrollment saved. Click Record band."
+                if self.stop.is_set():
+                    return "Verified enrollment saved. Click Record band."
+                # Start streaming right away, like Kinesis does after its ceremony.
+                report("Enrollment saved. Starting the recording…")
+                await reader.live(d,self.store,report,consume,self.stop,only)
+                return "Recording stopped. Enrollment is saved."
         async def watch():
             task=asyncio.create_task(run())
             while not task.done():
                 if self.stop.is_set():
-                    if mode in ('live','demo'):
+                    if mode in ('live','demo','enroll'):
                         await asyncio.wait({task},timeout=6)
                     if not task.done():task.cancel()
                     break
@@ -266,7 +271,7 @@ class App:
                 if not self.latest:
                     for b in self.markbtns:b.config(state="normal")
                     self.note.config(text="   Recording locally")
-                    if self.mode=='live':self.badge.config(text="     RECORDING")
+                    if self.mode in ('live','enroll'):self.badge.config(text="     RECORDING")
                 self.latest=e.received_at
                 self.traces.extend(e.values)
                 self.signal_count=n
