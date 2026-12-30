@@ -39,7 +39,8 @@ $exitCode=0
 try {
     if ($Ask) {
         $notice='Allow BaseLine to use the Intel Bluetooth radio? This temporarily disconnects Bluetooth accessories and closes the Samsung Find client if running. Use the built-in keyboard and trackpad. Windows Bluetooth and Samsung Find will be restored on exit.'
-        $answer=(New-Object -ComObject WScript.Shell).Popup($notice,25,'BaseLine - Neural Band', 0x104 + 0x20)
+        # Topmost and system modal: the caller is a hidden helper, so the prompt must not open behind the browser.
+        $answer=(New-Object -ComObject WScript.Shell).Popup($notice,60,'BaseLine - Neural Band', 0x104 + 0x20 + 0x1000 + 0x40000)
         if ($answer -ne 6){throw 'Bluetooth access was not approved.'}
     }
     $original=(Get-IntelRadio).State

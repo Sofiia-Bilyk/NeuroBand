@@ -212,7 +212,8 @@ REJECTED = ("The band rejected this computer's key. Another device, most likely 
 
 
 def identity_rejected(store):
-    return store.get("rejected") is not None
+    get = getattr(store, "get", None)
+    return get is not None and get("rejected") is not None
 
 
 def archive_identity(store):
@@ -228,7 +229,7 @@ def recording_blocker(store):
     if identity:
         if identity_rejected(store):
             return REJECTED
-        if identity.band_public_key is None and not identity.allow_missing_band_key:
+        if identity.band_public_key is None and not getattr(identity,"allow_missing_band_key",False):
             return "Recording blocked. This band does not have a verified public key."
         return None
     pending = store.load_pending(SLOT)
